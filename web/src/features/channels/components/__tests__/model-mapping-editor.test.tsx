@@ -19,6 +19,7 @@ For commercial licensing, please contact support@quantumnous.com
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createInstance } from 'i18next'
+import { useState } from 'react'
 import { I18nextProvider } from 'react-i18next'
 import { expect, test, vi } from 'vitest'
 
@@ -259,4 +260,24 @@ test('commit fires once an edit settles on Enter or when focus leaves, not per k
   expect(onCommit).toHaveBeenCalledTimes(1)
   await user.click(screen.getByRole('button', { name: 'outside' }))
   expect(onCommit).toHaveBeenCalledTimes(2)
+})
+
+test('clearing one request model name keeps the other mappings', async () => {
+  function Controlled() {
+    const [value, setValue] = useState(
+      '{"client-a":"upstream-a","client-b":"upstream-b","client-c":"upstream-c"}'
+    )
+    return <ModelMappingEditor value={value} onChange={setValue} />
+  }
+  const user = userEvent.setup()
+  render(<Controlled />)
+
+  await user.clear(screen.getByDisplayValue('client-a'))
+
+  for (const name of ['client-b', 'client-c']) {
+    expect(screen.getByDisplayValue(name)).toBeVisible()
+  }
+  for (const name of ['upstream-a', 'upstream-b', 'upstream-c']) {
+    expect(screen.getByDisplayValue(name)).toBeVisible()
+  }
 })

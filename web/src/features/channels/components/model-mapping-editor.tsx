@@ -158,14 +158,20 @@ export function ModelMappingEditor(props: ModelMappingEditorProps) {
       }
       setRows((previousRows) => {
         const remainingRows = [...previousRows]
+        const sources = new Set(entries.map(([from]) => from))
         const mapped = entries.map(([from, to], index) => {
           const toString = String(to)
-          const existingIndex = remainingRows.findIndex(
-            (row) =>
-              row.from === from ||
-              (row.from === from && row.to === toString) ||
-              previousRows[index]?.id === row.id
+          // Match by name first. The position fallback must not take a row
+          // that still belongs to another entry.
+          let existingIndex = remainingRows.findIndex(
+            (row) => row.from === from
           )
+          if (existingIndex < 0) {
+            existingIndex = remainingRows.findIndex(
+              (row) =>
+                previousRows[index]?.id === row.id && !sources.has(row.from)
+            )
+          }
           if (existingIndex >= 0) {
             const [existing] = remainingRows.splice(existingIndex, 1)
             return {
